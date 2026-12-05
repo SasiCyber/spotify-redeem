@@ -313,13 +313,16 @@ def create(page, ident: dict, notify=None) -> bool:
     # simply refuses to advance the form. A pause and one more pass fixes it far
     # more often than a new email does. Backoff is configurable so the whole run
     # is not hostage to one refused step.
-    backoff = getattr(config, "EMAIL_BACKOFF", (12, 20))
-    for attempt in range(3):
+    backoff = getattr(config, "EMAIL_BACKOFF", (25, 50, 90))
+    attempts = getattr(config, "SIGNUP_ATTEMPTS", 4)
+    for attempt in range(attempts):
         if step_email(page, ident["email"]):
             break
-        say(f"email step refused (attempt {attempt + 1}/3) — pausing before retry")
-        if attempt < 2:
+        say(f"email step refused (attempt {attempt + 1}/{attempts}) "
+            f"— pausing before retry")
+        if attempt < attempts - 1:
             wait = backoff[attempt] if attempt < len(backoff) else backoff[-1]
+            say(f"waiting {wait}s for the captcha to cool down")
             page.wait_for_timeout(int(wait * 1000))
     else:
         say("email step failed — Spotify never offered the password field")

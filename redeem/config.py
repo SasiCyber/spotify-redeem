@@ -72,8 +72,14 @@ BATCH_GAP = (2, 4)
 # Retry backoff for a refused signup email step. The old fixed 20s/35s made a
 # blocked run cost a full minute; these are shorter and the loop still gives the
 # captcha time to cool down across three attempts.
-EMAIL_BACKOFF = (int(os.getenv("SPOTIFY_BACKOFF_1", "12")),
-                 int(os.getenv("SPOTIFY_BACKOFF_2", "20")))
+EMAIL_BACKOFF = (int(os.getenv("SPOTIFY_BACKOFF_1", "25")),
+                 int(os.getenv("SPOTIFY_BACKOFF_2", "50")),
+                 int(os.getenv("SPOTIFY_BACKOFF_3", "90")))
+
+# How many times the email step is attempted before the job gives up. Three
+# attempts inside a minute is not enough on a shared datacenter IP — the
+# reCAPTCHA needs real time to cool down, so the third wait is long.
+SIGNUP_ATTEMPTS = int(os.getenv("SPOTIFY_SIGNUP_ATTEMPTS", "4"))
 
 # Razorpay's QR pane often never navigates after a successful UPI approval —
 # the merchant gets the callback, the browser just sits there. So approval is

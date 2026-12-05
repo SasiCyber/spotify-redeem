@@ -57,10 +57,17 @@ class MailBox:
         if not domains:
             raise RuntimeError("mail.tm returned no domains")
 
+        active = [d for d in domains if d.get("isActive") is not False] or domains
+
         if self.domain:
-            pick = next((d for d in domains if d["domain"] == self.domain), None)
+            pick = next((d for d in active if d["domain"] == self.domain), None)
         else:
-            pick = domains[0]
+            # Rotating the domain matters: Spotify's spam scoring tracks the
+            # mailbox provider's domains, and mail.tm hands out several. Always
+            # taking domains[0] meant every account came from the same one,
+            # which is the first thing that gets flagged. A shuffled pick costs
+            # nothing and spreads the risk.
+            pick = secrets.choice(active)
         if not pick:
             raise RuntimeError(f"domain not offered: {self.domain}")
 
