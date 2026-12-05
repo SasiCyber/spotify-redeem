@@ -1,0 +1,42 @@
+# ---- secrets and live state: never commit these -------------------------
+.env
+*.env
+accounts.jsonl
+codes.txt
+spotify_state.json
+proxies.txt
+proxies2.txt
+proxies3.txt
+proxies_ranked.txt
+
+# evidence captured from live sessions
+shots/
+recon/
+out/
+__pycache__/
+*.pyc
+
+# editor / OS noise
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+
+# runtime logs
+bot.log
+*.log
+
+# runtime logs
+bot.log
+*.log
+
+# older / separate tools, kept locally but not in this repo
+spotify_farm.py
+test_proxy.py
+redeem/proxycheck.py
+redeem/probe_checkout.py
+redeem/probe_domains.py
+redeem/recon.py
+
+# deployment scaffolding, kept locally
+deploy/
