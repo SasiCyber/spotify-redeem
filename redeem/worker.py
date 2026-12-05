@@ -144,6 +144,9 @@ class Job:
                 if self.result["state"] in ("link_rejected", "stopped"):
                     return self.result
 
+                if not self.region_ok():
+                    return self.result
+
                 self.stage_signup()
                 if self.result["state"] in ("signup_failed", "stopped"):
                     return self.result
@@ -244,6 +247,40 @@ class Job:
         self.result["state"] = "signup_failed"
         self.say("2/8", "account could not be authenticated â€” see the shot",
                  self.dump("not_logged_in"))
+
+    def region_ok(self) -> bool:
+        """Refuse to start a signup from the wrong country.
+
+        The Swiggy voucher only exists in the Indian storefront. A VPS in the
+        Netherlands gets the NL storefront, priced in euro, where the code means
+        nothing — and the signup captcha refuses a wrong-region exit anyway.
+        Checking the page's currency before the email step turns a three-minute
+        captcha fight into a one-second, clearly-labelled failure.
+        """
+        try:
+            low = ui.body_text(self.page).lower()
+        except Exception:
+            return True
+
+        expect = getattr(config, "EXPECT_CURRENCY", "₹")
+        if expect in low:
+            return True
+
+        wrong = [c for c in ("€", "£", "us$") if c in low]
+        if not wrong:
+            return True  # no currency signal — let the run try
+
+        found = wrong[0]
+        self.result["state"] = "wrong_region"
+        self.result["reason"] = (f"exit IP is not in India — the offer page is "
+                                 f"priced in {found!r}, so the voucher does not "
+                                 f"exist here")
+        self.say("1/8", f"WRONG REGION — page shows {found!r}, not {expect!r}. "
+                        f"This VPS is outside India, so the Indian offer cannot "
+                        f"load. Use an Indian connection or a residential IN "
+                        f"proxy.",
+                 self.dump("wrong_region"))
+        return False
 
     def rejection_reason(self) -> str:
         """Name the actual rejection, not just 'rejected'.

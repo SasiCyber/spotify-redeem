@@ -72,14 +72,19 @@ BATCH_GAP = (2, 4)
 # Retry backoff for a refused signup email step. The old fixed 20s/35s made a
 # blocked run cost a full minute; these are shorter and the loop still gives the
 # captcha time to cool down across three attempts.
-EMAIL_BACKOFF = (int(os.getenv("SPOTIFY_BACKOFF_1", "25")),
-                 int(os.getenv("SPOTIFY_BACKOFF_2", "50")),
-                 int(os.getenv("SPOTIFY_BACKOFF_3", "90")))
+EMAIL_BACKOFF = (int(os.getenv("SPOTIFY_BACKOFF_1", "15")),
+                 int(os.getenv("SPOTIFY_BACKOFF_2", "30")))
 
-# How many times the email step is attempted before the job gives up. Three
-# attempts inside a minute is not enough on a shared datacenter IP — the
-# reCAPTCHA needs real time to cool down, so the third wait is long.
-SIGNUP_ATTEMPTS = int(os.getenv("SPOTIFY_SIGNUP_ATTEMPTS", "4"))
+# Attempts at the email step before the job gives up. Kept short on purpose:
+# if the exit IP is in the wrong country the step will never pass, and retrying
+# nine times just burns minutes. Three tries, then a clear failure.
+SIGNUP_ATTEMPTS = int(os.getenv("SPOTIFY_SIGNUP_ATTEMPTS", "3"))
+
+# The offer is India-only. A VPS in the Netherlands gets the NL storefront,
+# where the voucher does not exist and the price is in euro. The page is
+# checked before signup so a wrong-country exit fails in seconds instead of
+# after three captcha retries.
+EXPECT_CURRENCY = os.getenv("SPOTIFY_CURRENCY", "₹")
 
 # Razorpay's QR pane often never navigates after a successful UPI approval —
 # the merchant gets the callback, the browser just sits there. So approval is
